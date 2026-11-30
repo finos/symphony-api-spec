@@ -242,7 +242,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserLookupList'
+                $ref: '#/components/schemas/V5UserLookupList'
         '204':
           description: No user found matching the criteria.
         '400':
@@ -344,7 +344,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserArrayResponse'
+                $ref: '#/components/schemas/V5UserArrayResponse'
         '400':
           $ref: '#/components/responses/ClientError'
         '401':
@@ -693,7 +693,7 @@ components:
         url:
           type: string
 
-    UserLookup:
+    V5UserLookup:
       type: object
       properties:
         id:
@@ -741,7 +741,7 @@ components:
           additionalProperties:
             type: object
 
-    UserLookupError:
+    V5UserLookupError:
       type: object
       properties:
         error:
@@ -751,19 +751,19 @@ components:
         id:
           type: string
 
-    UserLookupList:
+    V5UserLookupList:
       type: object
       properties:
         users:
           type: array
           items:
-            $ref: '#/components/schemas/UserLookup'
+            $ref: '#/components/schemas/V5UserLookup'
         errors:
           type: array
           items:
-            $ref: '#/components/schemas/UserLookupError'
+            $ref: '#/components/schemas/V5UserLookupError'
 
-    UserResponse:
+    V5UserResponse:
       type: object
       properties:
         userId:
@@ -869,13 +869,13 @@ components:
         suspensionReason:
           type: string
 
-    UserArrayResponse:
+    V5UserArrayResponse:
       type: object
       properties:
         users:
           type: array
           items:
-            $ref: '#/components/schemas/UserResponse'
+            $ref: '#/components/schemas/V5UserResponse'
         lastUserId:
           type: integer
           format: int64
