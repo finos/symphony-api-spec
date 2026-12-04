@@ -24,7 +24,7 @@ info:
     To know more about the endpoints, refer to Create Messages/Events
     Stream and Read Messages/Events Stream. Unless otherwise specified,
     all events were added in 1.46.
-  version: 26.10
+  version: ${project.version}
 servers:
   - url: 'youragentURL.symphony.com/agent'
 paths:
@@ -545,6 +545,8 @@ paths:
       description: |
         Search messages semantically according to the natural-language query provided in the request body.
         The "text" field holds the query and the optional "streamId" field restricts the search to a single stream.
+
+        Requires the **Premium APIs** entitlement for the requesting tenant.
       parameters:
         - name: skip
           in: query
@@ -683,14 +685,14 @@ paths:
         - Messages
       summary: Get stream context in Markdown format
       description: |
-        Generates a Markdown representation of a stream's context, including room
-        metadata, member list, and the most recent decrypted conversation messages.
-        When messageId is provided, the conversation is instead made of the messages
-        surrounding that message: the message itself, up to numberOfMessagesBefore messages
-        before it and up to numberOfMessagesAfter messages after it (at most 101 messages
-        in total). In both cases, the conversation messages are listed in chronological
-        order (oldest first).
-        Requires Premium APIs entitlement for the requesting tenant.
+        Generates a Markdown representation of a stream's context, including stream metadata,
+        membership roster, and decrypted chronological messages.
+
+        When `messageId` is omitted, the conversation section contains the most recent messages.
+        When `messageId` is provided, the conversation section centers on that message, returning
+        messages preceding and following it.
+
+        Requires the **Premium APIs** entitlement for the requesting tenant.
       operationId: v1StreamContext
       parameters:
         - name: sid
@@ -702,47 +704,23 @@ paths:
         - name: messageId
           in: query
           description: |
-            Message ID (URL-safe Base64 encoded) of a message of the stream to center the
-            conversation on. If omitted, the most recent messages are included.
+            Optional URL-safe Base64 encoded message ID. When supplied, the conversation history
+            centers around this target message rather than returning the most recent messages.
           required: false
           schema:
             type: string
         - name: numberOfMessages
           in: query
           description: |
-            Number of most recent messages to include (1 to 100). Only applies when messageId
-            is not provided: combined with messageId, the request is rejected (use
-            numberOfMessagesBefore and numberOfMessagesAfter instead).
+            Number of messages to include:
+            - When `messageId` is omitted: between 1 and 100 (inclusive), defaults to 50 most recent messages.
+            - When `messageId` is provided: between 1 and 50 (inclusive), defaults to 50 messages before and 50 messages after the target message.
           required: false
           schema:
             type: integer
             minimum: 1
             maximum: 100
             default: 50
-        - name: numberOfMessagesBefore
-          in: query
-          description: |
-            Number of messages to include before the target message (0 to 100). Only applies
-            when messageId is provided, the request is rejected otherwise. The sum of
-            numberOfMessagesBefore and numberOfMessagesAfter must not exceed 100.
-          required: false
-          schema:
-            type: integer
-            minimum: 0
-            maximum: 100
-            default: 20
-        - name: numberOfMessagesAfter
-          in: query
-          description: |
-            Number of messages to include after the target message (0 to 100). Only applies
-            when messageId is provided, the request is rejected otherwise. The sum of
-            numberOfMessagesBefore and numberOfMessagesAfter must not exceed 100.
-          required: false
-          schema:
-            type: integer
-            minimum: 0
-            maximum: 100
-            default: 20
         - name: sessionToken
           in: header
           description: Session authentication token
@@ -756,12 +734,17 @@ paths:
           schema:
             type: string
       responses:
-        200:
+        '200':
           description: Stream context formatted in Markdown
           content:
             text/markdown:
               schema:
                 type: string
+                example: |
+                  # Stream Context: Sample Room
+                  - Stream ID: `abc123xyz`
+                  - Type: ROOM
+                  ...
   /v4/stream/{sid}/message:
     get:
       tags:
@@ -801,9 +784,10 @@ paths:
           in: query
           description: |
             Timestamp of last required message.
-
+            
             This is a long integer value representing milliseconds since
             Jan 1 1970
+          required: false
           schema:
             type: integer
             format: int64
@@ -3766,7 +3750,7 @@ paths:
     delete:
       tags:
         - Datafeed
-      summary: Delete the specified real time message / event stream ("datafeed").
+      summary: Delete the specified datafeed.
       description: |
         _Available on Agent 2.57.0 and above._
 
@@ -3823,17 +3807,17 @@ paths:
     post:
       tags:
         - Datafeed
-      summary: Read the specified real time message / event stream ("datafeed").
+      summary: Read messages and events from the real time feed identified by its {datafeedId}.
       description: |
-        _Available on Agent 2.57.0 and above._
+        Available on Agent 2.57.0 and above.
 
         The datafeed provides messages and events from all conversations that the user
-        is in. The types of events surfaced in the datafeed can be found in the Real Time Events list.
+        is in, in real time. The types of events surfaced in the datafeed can be found in the Real Time Events list.
         (see definition on top of the file)
 
         Read the specified datafeed.
 
-        The ackId sent as parameter can be empty for the first call. In the response an ackId will be sent back and it can be used for
+        The ackId sent as parameter must be null for the first call. In the response an ackId will be sent back and it must be used for
         the next call: in this way you acknowledge that you have received the events that came with that ackId; datafeed will remove the events
         associated with that ackId from your queue
       operationId: readDatafeed
@@ -3899,7 +3883,7 @@ paths:
         - Datahose
       summary: Creates and Reads a real time feed of messages and events of your pod (Datahose)
       description: |
-        _Available on Agent 22.5.1 and above._
+        Available on Agent 22.5.1 and above.
         
         This API provides a real time feed of all the messages and events in the pod, 
         even from conversations where the calling service account is not a member. The types of events surfaced 
@@ -4443,6 +4427,30 @@ components:
           description: >-
             Restrict the semantic search to internal streams (members from the same company only) or to external streams
             (with members from other companies). If omitted, both are searched.
+        mode:
+          type: string
+          description: |
+            The hybrid search mode to use to rank the results. Accepted values are:
+            - exact: highly favors exact word matches over message meaning
+            - semantic: highly favors message meaning matches over exact word
+            - balanced: an intermediate hybrid mix of keyword and semantic matching
+            - advanced: custom mix of keyword and semantic matching, to be set with `semanticWeight` and `exactWeight`
+          enum:
+            - exact
+            - semantic
+            - balanced
+            - advanced
+          default: balanced
+        semanticWeight:
+          type: integer
+          description: Weight of semantic matching. Required when `mode` is `advanced`, ignored otherwise.
+          minimum: 0
+          maximum: 100
+        exactWeight:
+          type: integer
+          description: Weight of exact word matching. Required when `mode` is `advanced`, ignored otherwise.
+          minimum: 0
+          maximum: 100
     V4MessageImportList:
       type: array
       description: |
@@ -5560,7 +5568,7 @@ components:
           description: Description of the Room.
         streamId:
           type: string
-          description: StreamId of the Room.
+          description: ThreadId of the Room.
         state:
           type: string
           description: State of the Room (example CREATED etc)
@@ -6096,7 +6104,6 @@ components:
           description: A unique identifier to ensure uniqueness of the datafeed.
         includeInvisible:
           type: boolean
-          description: Set to true to retrieve invisible rooms related events. Default is false.
     AckId:
       type: object
       properties:
@@ -6174,7 +6181,7 @@ components:
             If not set, then all events will be received.
           items:
             type: string
-          x-since: 25.8
+          x-since: 25.7 #TODO update this is this slips to 25.8 before merging
         ackId:
           type: string
           description: |
