@@ -609,6 +609,81 @@ paths:
               schema:
                 $ref: '#/components/schemas/V2Error'
       x-codegen-request-body-name: query
+  /v4/message/search/semantic/context:
+    post:
+      tags:
+        - Messages
+      summary: Semantic search for messages, returning conversation blocks
+      description: |
+        Runs the same search as /v4/message/search/semantic and returns the matching messages within their
+        surrounding conversation, as conversation blocks.
+
+        Each conversation block belongs to a single stream and contains the matching message(s) with the messages
+        before and after them. Blocks never overlap: matching messages close enough to share context are merged into
+        the same block. For the next page, pass skip + total as skip.
+
+        Requires the **Premium APIs** entitlement for the requesting tenant.
+      parameters:
+        - name: skip
+          in: query
+          description: No. of search results to skip.
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          description: Max no. of search results to build the blocks from. If no value is provided, 25 is the default.
+          schema:
+            type: integer
+        - name: sessionToken
+          in: header
+          description: Session authentication token.
+          required: true
+          schema:
+            type: string
+        - name: keyManagerToken
+          in: header
+          description: Key Manager authentication token.
+          schema:
+            type: string
+      requestBody:
+        description: The semantic search query.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SemanticSearchQuery'
+        required: true
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V4ConversationBlocks'
+        400:
+          description: Client error, see response body for further details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V2Error'
+        401:
+          description: 'Unauthorized: Session tokens invalid.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V2Error'
+        403:
+          description: 'Forbidden: Caller lacks necessary entitlement.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V2Error'
+        500:
+          description: Server error, see response body for further details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V2Error'
+      x-codegen-request-body-name: query
   /v1/stream/{sid}/attachment:
     get:
       tags:
@@ -5899,6 +5974,34 @@ components:
           description: >-
             Restrict the semantic search to internal streams (members from the same company only) or to external streams
             (with members from other companies). If omitted, both are searched.
+    V4ConversationBlocks:
+      type: object
+      properties:
+        results:
+          type: array
+          description: Conversation blocks, ordered by their most relevant matching message.
+          items:
+            $ref: '#/components/schemas/V4ConversationBlock'
+        total:
+          type: integer
+          format: int64
+          description: >-
+            Number of search results these blocks were built from, including the merged and inaccessible ones.
+            Add it to skip to request the next page.
+    V4ConversationBlock:
+      type: object
+      description: >-
+        Contiguous slice of a single stream: the matching message(s) with the messages before and after them.
+        A stream may have several blocks.
+      properties:
+        streamId:
+          type: string
+          description: Id of the stream the block belongs to.
+        messages:
+          type: array
+          description: Messages of the block in chronological order.
+          items:
+            $ref: '#/components/schemas/V4Message'
     V4MessageImportList:
       type: array
       description: |

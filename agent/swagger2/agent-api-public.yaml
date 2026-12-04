@@ -484,6 +484,73 @@ paths:
           description: 'Server error, see response body for further details.'
           schema:
             $ref: '#/definitions/V2Error'
+  '/v4/message/search/semantic/context':
+    post:
+      summary: Semantic search for messages, returning conversation blocks
+      description: |
+          Runs the same search as /v4/message/search/semantic and returns the matching messages within their
+          surrounding conversation, as conversation blocks.
+
+          Each conversation block belongs to a single stream and contains the matching message(s) with the messages
+          before and after them. Blocks never overlap: matching messages close enough to share context are merged into
+          the same block. For the next page, pass skip + total as skip.
+
+          Requires the **Premium APIs** entitlement for the requesting tenant.
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      parameters:
+        - name: query
+          description: The semantic search query.
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/SemanticSearchQuery'
+        - name: skip
+          description: |
+            No. of search results to skip.
+          in: query
+          type: integer
+        - name: limit
+          description: |
+            Max no. of search results to build the blocks from. If no value is provided, 25 is the default.
+          in: query
+          type: integer
+          required: false
+        - name: sessionToken
+          description: Session authentication token.
+          in: header
+          required: true
+          type: string
+        - name: keyManagerToken
+          description: Key Manager authentication token.
+          in: header
+          required: false
+          type: string
+      tags:
+        - Messages
+      responses:
+        '200':
+          description: OK
+          schema:
+            $ref: '#/definitions/V4ConversationBlocks'
+        '400':
+          description: 'Client error, see response body for further details.'
+          schema:
+            $ref: '#/definitions/V2Error'
+        '401':
+          description: 'Unauthorized: Session tokens invalid.'
+          schema:
+            $ref: '#/definitions/V2Error'
+        '403':
+          description: 'Forbidden: Caller lacks necessary entitlement.'
+          schema:
+            $ref: '#/definitions/V2Error'
+        '500':
+          description: 'Server error, see response body for further details.'
+          schema:
+            $ref: '#/definitions/V2Error'
   '/v1/stream/{sid}/attachment':
     get:
       summary: Download an attachment.
@@ -3823,6 +3890,34 @@ definitions:
         description: >-
           Restrict the semantic search to internal streams (members from the same company only) or to external streams
           (with members from other companies). If omitted, both are searched.
+  V4ConversationBlocks:
+    type: object
+    properties:
+      results:
+        type: array
+        description: Conversation blocks, ordered by their most relevant matching message.
+        items:
+          $ref: '#/definitions/V4ConversationBlock'
+      total:
+        type: integer
+        format: int64
+        description: >-
+          Number of search results these blocks were built from, including the merged and inaccessible ones.
+          Add it to skip to request the next page.
+  V4ConversationBlock:
+    type: object
+    description: >-
+      Contiguous slice of a single stream: the matching message(s) with the messages before and after them.
+      A stream may have several blocks.
+    properties:
+      streamId:
+        type: string
+        description: Id of the stream the block belongs to.
+      messages:
+        type: array
+        description: Messages of the block in chronological order.
+        items:
+          $ref: '#/definitions/V4Message'
   V4MessageImportList:
     description: |
       An ordered list of historic messages to be imported.
