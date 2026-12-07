@@ -52,7 +52,7 @@ paths:
             type: array
             maxItems: 50
             items:
-              $ref: '#/components/schemas/StreamId'
+              $ref: '#/components/schemas/V4StreamId'
         - name: limit
           in: query
           schema:
@@ -107,7 +107,7 @@ paths:
           schema:
             type: array
             items:
-              $ref: '#/components/schemas/StreamSubtype'
+              $ref: '#/components/schemas/V4StreamSubtype'
           style: form
           description: |-
             List of stream subtypes to restrict the result to: only streams of these subtypes are
@@ -119,7 +119,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StreamArrayResponse'
+                $ref: '#/components/schemas/V4StreamArrayResponse'
         '400':
           $ref: '#/components/responses/ClientError'
         '401':
@@ -134,13 +134,13 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/MessageWithCode'
+            $ref: '#/components/schemas/V4MessageWithCode'
     Unauthorized:
       description: Unauthorized (missing or invalid credentials)
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/MessageWithCode'
+            $ref: '#/components/schemas/V4MessageWithCode'
 
     # SINGLE ENDPOINT ERRORS
     BadRequestSingle:
@@ -148,13 +148,13 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/MessageWithCode'
+            $ref: '#/components/schemas/V4MessageWithCode'
     ForbiddenSingle:
       description: Forbidden (Lacks entitlement, disabled room, quarantined attachment, or share history disabled)
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/MessageWithCode'
+            $ref: '#/components/schemas/V4MessageWithCode'
             notAMember:
               summary: "Membership Denied"
               value:
@@ -192,43 +192,43 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/MessageWithCode'
+            $ref: '#/components/schemas/V4MessageWithCode'
     BadRequestBulk:
       description: Bad Request (e.g., exceeded limit, malformed IDs, or no accessible messages)
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/MessageWithCode'
+            $ref: '#/components/schemas/V4MessageWithCode'
     ForbiddenBulk:
       description: Forbidden (Missing authentication entitlements, or ALL requested messages belong to inactive/disabled rooms)
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/MessageWithCode'
+            $ref: '#/components/schemas/V4MessageWithCode'
     NotFoundBulk:
       description: Not Found (None of the requested messages or streams exist in the database, or all have been deleted)
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/MessageWithCode'
+            $ref: '#/components/schemas/V4MessageWithCode'
 
     ServerError:
       description: Server error, see response body for further details.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/MessageWithCode"
+            $ref: "#/components/schemas/V4MessageWithCode"
 
   schemas:
 
-    StreamSubtype:
+    V4StreamSubtype:
       type: string
       description: "Stream subtype"
       enum:
         - INVISIBLE
         - AI_AGENT
 
-    MessageWithCode:
+    V4MessageWithCode:
       type: object
       properties:
         timestamp:
@@ -249,17 +249,17 @@ components:
           type: string
           description: "The URI path that caused the error"
 
-    UserId:
+    V4UserId:
       type: integer
       format: int64
       description: "Symphony user unique identifier"
       minimum: 1
 
-    StreamId:
+    V4StreamId:
       type: string
       description: "Symphony stream unique identifier"
 
-    StreamConfiguration:
+    V4StreamConfiguration:
       type: object
       description: Stream Room configuration properties
       properties:
@@ -296,7 +296,7 @@ components:
           description: "If true, stream is a multiLateral stream"
           default: false
 
-    StreamKeyword:
+    V4StreamKeyword:
       type: object
       description: Key value keyword definition
       properties:
@@ -305,25 +305,25 @@ components:
         value:
           type: string
 
-    StreamArrayResponse:
+    V4StreamArrayResponse:
       type: object
       properties:
         streams:
           type: array
           items:
-            $ref: '#/components/schemas/StreamResponse'
+            $ref: '#/components/schemas/V4StreamResponse'
         nextStreamId:
           type: string
           description: |-
             Stream id to pass as `lastStreamId` to the next call to get the following page. Absent
             when there is no further page.
 
-    StreamResponse:
+    V4StreamResponse:
       type: object
       description: Stream Room
       properties:
         id:
-          $ref: "#/components/schemas/StreamId"
+          $ref: "#/components/schemas/V4StreamId"
         active:
           type: boolean
         creationDate:
@@ -331,7 +331,7 @@ components:
           format: int64
         createdBy:
           description: "User id of the creator of the room"
-          $ref: "#/components/schemas/UserId"
+          $ref: "#/components/schemas/V4UserId"
         name:
           type: string
           description: Room name
@@ -346,9 +346,9 @@ components:
         keywords:
           type: array
           items:
-            $ref: "#/components/schemas/StreamKeyword"
+            $ref: "#/components/schemas/V4StreamKeyword"
         configuration:
-          $ref: "#/components/schemas/StreamConfiguration"
+          $ref: "#/components/schemas/V4StreamConfiguration"
       required:
         - id
         - createdBy
