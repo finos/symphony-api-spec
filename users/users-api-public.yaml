@@ -3,7 +3,7 @@ info:
   title: SBE Users API
   description: |-
     Users related API
-  version: 5.5.0
+  version: 5.6.0
 externalDocs:
   description: Overall Symphony public API
   url: https://rest-api.symphony.com/
@@ -12,6 +12,8 @@ servers:
 tags:
   - name: Apps
     description: App users and entitlements API
+  - name: Companies
+    description: Company lookup API
   - name: Groups
     description: Groups API
   - name: SbeUsers
@@ -189,6 +191,57 @@ paths:
                 $ref: '#/components/schemas/ClientDataResponse'
         '404':
           description: Client data not found
+  /v5/companies:
+    get:
+      tags:
+        - Companies
+      summary: Company Lookup
+      description: >-
+        Look up companies by name or company id. Provide at least one of `name` or `companyId`;
+        both may be combined. Name matching is partial and case-insensitive (for example `corp`
+        matches `Corporate Dev` and `AI Corp`).
+      operationId: getCompanies
+      parameters:
+        - name: sessionToken
+          in: header
+          required: true
+          schema:
+            type: string
+            description: Session authentication token.
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+          description: List of company names to look up.
+        - name: companyId
+          in: query
+          required: false
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: integer
+              format: int32
+          description: List of company ids to look up.
+      responses:
+        '200':
+          description: Search completed successfully. The list is empty when nothing matches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V5CompanyList'
+        '400':
+          $ref: '#/components/responses/ClientError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
   /v5/users:
     get:
       tags:
@@ -883,3 +936,25 @@ components:
         hasNext:
           type: boolean
           description: True if there are more users to retrieve.
+    V5Company:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Company name.
+        companyId:
+          type: integer
+          format: int32
+          description: The company's id.
+        aliases:
+          type: array
+          description: Alternative names the company is also known by.
+          items:
+            type: string
+    V5CompanyList:
+      type: object
+      properties:
+        companies:
+          type: array
+          items:
+            $ref: '#/components/schemas/V5Company'
