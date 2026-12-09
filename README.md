@@ -22,8 +22,9 @@ The main documented endpoints are:
 
 Specifications can be split in 2 different files to separate current endpoints and deprecated ones.
 
-A [Postman collection](./postman) is provided to help you test the API. You can paste the definition
-files into [Swagger Editor](http://editor.swagger.io/), from which you can generate client code.
+A [Postman collection](./postman) is provided to help you test the API, though it is no longer
+automatically published and may not reflect the latest changes. You can paste the definition files
+into [Swagger Editor](http://editor.swagger.io/), from which you can generate client code.
 
 ## Contributing
 
