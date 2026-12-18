@@ -24,7 +24,7 @@ info:
     To know more about the endpoints, refer to Create Messages/Events
     Stream and Read Messages/Events Stream. Unless otherwise specified,
     all events were added in 1.46.
-  version: 26.10
+  version: PR-133
 servers:
   - url: 'youragentURL.symphony.com/agent'
 paths:
@@ -545,6 +545,8 @@ paths:
       description: |
         Search messages semantically according to the natural-language query provided in the request body.
         The "text" field holds the query and the optional "streamId" field restricts the search to a single stream.
+
+        Requires the **Premium APIs** entitlement for the requesting tenant.
       parameters:
         - name: skip
           in: query
@@ -831,12 +833,17 @@ paths:
           schema:
             type: string
       responses:
-        200:
+        '200':
           description: Stream context formatted in Markdown
           content:
             text/markdown:
               schema:
                 type: string
+                example: |
+                  # Stream Context: Sample Room
+                  - Stream ID: `abc123xyz`
+                  - Type: ROOM
+                  ...
   /v4/stream/{sid}/message:
     get:
       tags:
@@ -876,9 +883,10 @@ paths:
           in: query
           description: |
             Timestamp of last required message.
-
+            
             This is a long integer value representing milliseconds since
             Jan 1 1970
+          required: false
           schema:
             type: integer
             format: int64
@@ -3841,7 +3849,7 @@ paths:
     delete:
       tags:
         - Datafeed
-      summary: Delete the specified real time message / event stream ("datafeed").
+      summary: Delete the specified datafeed.
       description: |
         _Available on Agent 2.57.0 and above._
 
@@ -3898,17 +3906,17 @@ paths:
     post:
       tags:
         - Datafeed
-      summary: Read the specified real time message / event stream ("datafeed").
+      summary: Read messages and events from the real time feed identified by its {datafeedId}.
       description: |
-        _Available on Agent 2.57.0 and above._
+        Available on Agent 2.57.0 and above.
 
         The datafeed provides messages and events from all conversations that the user
-        is in. The types of events surfaced in the datafeed can be found in the Real Time Events list.
+        is in, in real time. The types of events surfaced in the datafeed can be found in the Real Time Events list.
         (see definition on top of the file)
 
         Read the specified datafeed.
 
-        The ackId sent as parameter can be empty for the first call. In the response an ackId will be sent back and it can be used for
+        The ackId sent as parameter must be null for the first call. In the response an ackId will be sent back and it must be used for
         the next call: in this way you acknowledge that you have received the events that came with that ackId; datafeed will remove the events
         associated with that ackId from your queue
       operationId: readDatafeed
@@ -3974,7 +3982,7 @@ paths:
         - Datahose
       summary: Creates and Reads a real time feed of messages and events of your pod (Datahose)
       description: |
-        _Available on Agent 22.5.1 and above._
+        Available on Agent 22.5.1 and above.
         
         This API provides a real time feed of all the messages and events in the pod, 
         even from conversations where the calling service account is not a member. The types of events surfaced 
@@ -4480,6 +4488,8 @@ components:
           format: int64
     SemanticSearchQuery:
       type: object
+      required:
+        - text
       properties:
         text:
           type: string
@@ -4495,6 +4505,29 @@ components:
           type: integer
           description: Search for messages sent before this timestamp (epoch ms)
           format: int64
+        channels:
+          type: array
+          items:
+            type: string
+            enum:
+              - symphony
+              - whatsapp
+              - wechat
+              - line
+              - sms
+              - phone
+          example: [ "whatsapp", "wechat" ]
+          description: >-
+            Restrict the semantic search to streams of any of these channels. If omitted or empty, streams of all channels
+            are searched.
+        audience:
+          type: string
+          enum:
+            - internal
+            - external
+          description: >-
+            Restrict the semantic search to internal streams (members from the same company only) or to external streams
+            (with members from other companies). If omitted, both are searched.
         mode:
           type: string
           description: |
@@ -4519,29 +4552,6 @@ components:
           description: Weight of exact word matching. Required when `mode` is `advanced`, ignored otherwise.
           minimum: 0
           maximum: 100
-        channels:
-          type: array
-          items:
-            type: string
-            enum:
-              - symphony
-              - whatsapp
-              - wechat
-              - line
-              - sms
-              - phone
-          example: [ "whatsapp", "wechat" ]
-          description: >-
-            Restrict the semantic search to streams of any of these channels. If omitted or empty, streams of all channels
-            are searched.
-        audience:
-          type: string
-          enum:
-            - internal
-            - external
-          description: >-
-            Restrict the semantic search to internal streams (members from the same company only) or to external streams
-            (with members from other companies). If omitted, both are searched.
     V4ConversationBlocks:
       type: object
       properties:
@@ -4564,7 +4574,7 @@ components:
       properties:
         streamId:
           type: string
-          description: Id of the stream the block belongs to.
+          description: Id of the stream the block belongs to (URL-safe Base64 encoded).
         messages:
           type: array
           description: Messages of the block in chronological order.
